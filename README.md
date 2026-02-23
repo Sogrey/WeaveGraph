@@ -1,6 +1,10 @@
 
 # 织图 (WeaveGraph)
 
+[![GitHub license](https://img.shields.io/github/license/Sogrey/WeaveGraph)](https://github.com/Sogrey/WeaveGraph/blob/main/LICENSE)
+[![GitHub stars](https://img.shields.io/github/stars/Sogrey/WeaveGraph)](https://github.com/Sogrey/WeaveGraph/stargazers)
+[![GitHub issues](https://img.shields.io/github/issues/Sogrey/WeaveGraph)](https://github.com/Sogrey/WeaveGraph/issues)
+
 ## 一、项目简述
 **织图 (WeaveGraph)** 是一款轻量、高效的Web端可视化蓝图编程引擎，核心灵感源自虚幻引擎蓝图思想，以「节点编织逻辑、可视化构建脚本」为核心理念，聚焦**快速验证、轻量化开发**场景。区别于传统代码编写模式，织图通过拖拽节点、连接端点（执行端点/数据端点）的方式，让非专业开发者（如美术、运营）或快速开发需求的工程师，无需编写冗长代码即可完成逻辑编排，同时支持将可视化蓝图一键编译为可执行的JS代码，并适配Web/Node.js双环境，大幅降低简单应用（如聊天机器人、Serverless脚本、轻量自动化工具）的开发与维护成本。
 
@@ -268,13 +272,14 @@ weave-graph/
 
 ## 十二、许可证
 
-本项目采用 MIT 许可证 - 详见 [LICENSE](LICENSE) 文件
+本项目采用 MIT 许可证 - 详见 [LICENSE](https://github.com/Sogrey/WeaveGraph/blob/main/LICENSE) 文件
 
 ## 十三、联系与反馈
 
-- 问题反馈: [GitHub Issues](https://github.com/yourusername/weave-graph/issues)
-- 功能建议: [GitHub Discussions](https://github.com/yourusername/weave-graph/discussions)
-- 邮件: your.email@example.com
+- 📦 项目地址: [Sogrey/WeaveGraph](https://github.com/Sogrey/WeaveGraph)
+- 🐛 问题反馈: [GitHub Issues](https://github.com/Sogrey/WeaveGraph/issues)
+- 💬 功能建议: [GitHub Discussions](https://github.com/Sogrey/WeaveGraph/discussions)
+- 📧 邮件: [提交 Issue](https://github.com/Sogrey/WeaveGraph/issues/new)
 
 ## 十四、致谢
 
