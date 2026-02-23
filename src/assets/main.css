@@ -1,0 +1,324 @@
+/* 全局样式变量 - 暗色主题(参考虚幻引擎) */
+:root {
+  /* 主色调 */
+  --primary-color: #0078d4;
+  --primary-hover: #106ebe;
+  --accent-color: #107c10;
+  
+  /* 背景色 */
+  --bg-primary: #1a1a1a;
+  --bg-secondary: #252525;
+  --bg-tertiary: #333333;
+  
+  /* 面板色 */
+  --panel-bg: #2d2d2d;
+  --surface-bg: #383838;
+  
+  /* 文字色 */
+  --text-primary: #ffffff;
+  --text-secondary: #cccccc;
+  --text-tertiary: #999999;
+  
+  /* 边框色 */
+  --border-color: #444444;
+  --border-color-light: #555555;
+  
+  /* 交互色 */
+  --hover-bg: rgba(255, 255, 255, 0.1);
+  --active-bg: rgba(0, 120, 212, 0.2);
+  
+  /* 功能色 */
+  --success-bg: rgba(76, 175, 80, 0.2);
+  --success-color: #4caf50;
+  --success-bg-hover: rgba(76, 175, 80, 0.3);
+  
+  --warning-bg: rgba(255, 152, 0, 0.2);
+  --warning-color: #ff9800;
+  --warning-bg-hover: rgba(255, 152, 0, 0.3);
+  
+  --danger-bg: rgba(244, 67, 54, 0.2);
+  --danger-color: #f44336;
+  --danger-bg-hover: rgba(244, 67, 54, 0.3);
+  
+  --info-bg: rgba(33, 150, 243, 0.2);
+  --info-color: #2196f3;
+  --info-bg-hover: rgba(33, 150, 243, 0.3);
+  
+  /* 输入色 */
+  --input-bg: #383838;
+  --input-border: #555555;
+  --input-focus: #0078d4;
+
+  /* 面板相关 */
+  --panel-header-bg: #383838;
+  --category-bg: #3a3a3a;
+  --node-bg: #2a2a2a;
+  --node-hover-bg: #353535;
+
+  /* Pin颜色(参考虚幻蓝图) */
+  --pin-execution: #ffffff;
+  --pin-boolean: #76b900;
+  --pin-number: #9e54e8;
+  --pin-string: #ffcc00;
+  --pin-array: #e07c3c;
+  --pin-object: #0078d4;
+  --pin-any: #666666;
+}
+
+/* 全局重置 */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-primary);
+  background: var(--bg-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#app {
+  height: 100%;
+}
+
+/* 滚动条样式 */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-secondary);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-color);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--border-color-light);
+}
+
+/* 按钮重置 */
+button {
+  font-family: inherit;
+  font-size: inherit;
+  cursor: pointer;
+  border: none;
+  outline: none;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+}
+
+/* 输入框重置 */
+input,
+textarea,
+select {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+  background: inherit;
+  border: none;
+  outline: none;
+}
+
+/* 链接重置 */
+a {
+  color: var(--primary-color);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+/* 选择文本样式 */
+::selection {
+  background: var(--active-bg);
+  color: var(--text-primary);
+}
+
+/* 工具类 */
+.text-primary {
+  color: var(--text-primary);
+}
+
+.text-secondary {
+  color: var(--text-secondary);
+}
+
+.text-tertiary {
+  color: var(--text-tertiary);
+}
+
+.text-success {
+  color: var(--success-color);
+}
+
+.text-warning {
+  color: var(--warning-color);
+}
+
+.text-danger {
+  color: var(--danger-color);
+}
+
+.text-info {
+  color: var(--info-color);
+}
+
+.bg-primary {
+  background-color: var(--bg-primary);
+}
+
+.bg-secondary {
+  background-color: var(--bg-secondary);
+}
+
+.bg-panel {
+  background-color: var(--panel-bg);
+}
+
+.flex {
+  display: flex;
+}
+
+.flex-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.flex-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.gap-2 {
+  gap: 8px;
+}
+
+.gap-4 {
+  gap: 16px;
+}
+
+.p-2 {
+  padding: 8px;
+}
+
+.p-4 {
+  padding: 16px;
+}
+
+.m-2 {
+  margin: 8px;
+}
+
+.m-4 {
+  margin: 16px;
+}
+
+/* 动画 */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slideInRight {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes slideInLeft {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.fade-in {
+  animation: fadeIn 0.2s ease;
+}
+
+.slide-in-right {
+  animation: slideInRight 0.3s ease;
+}
+
+.slide-in-left {
+  animation: slideInLeft 0.3s ease;
+}
+
+/* Vue Flow 自定义样式 */
+.vue-flow__node {
+  font-size: 13px;
+}
+
+.vue-flow__edge {
+  cursor: pointer;
+}
+
+.vue-flow__edge.selected .vue-flow__edge-path {
+  stroke: var(--primary-color);
+  stroke-width: 3;
+}
+
+.vue-flow__edge.animated .vue-flow__edge-path {
+  stroke-dasharray: 5;
+  animation: dash 1s linear infinite;
+}
+
+@keyframes dash {
+  from {
+    stroke-dashoffset: 10;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* 响应式断点 */
+@media (max-width: 1024px) {
+  :root {
+    --sidebar-width: 0px;
+  }
+}
+
+@media (min-width: 1025px) and (max-width: 1439px) {
+  :root {
+    --sidebar-width: 240px;
+  }
+}
+
+@media (min-width: 1440px) {
+  :root {
+    --sidebar-width: 280px;
+  }
+}
