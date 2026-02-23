@@ -5,6 +5,9 @@ on:
     branches:
       - main  # 当 main 分支有 push 时触发
 
+permissions:
+  contents: write  # 允许推送内容和创建 Release
+
 jobs:
   deploy:
     runs-on: ubuntu-latest  # 使用最新版本的 Ubuntu 作为运行环境
