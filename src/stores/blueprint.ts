@@ -600,7 +600,15 @@ export const useBlueprintStore = defineStore('blueprint', () => {
     const sourceDataType = getPinDataType(connection.source, connection.sourceHandle, true)
     const targetDataType = getPinDataType(connection.target, connection.targetHandle, false)
 
-    if (!sourceDataType || !targetDataType) {
+    // 验证：源 pin 必须存在（必须是输出 pin）
+    // 如果 sourceDataType 为 null，说明 sourceHandle 在 outputs 中不存在
+    if (!sourceDataType) {
+      return false
+    }
+
+    // 验证：目标 pin 必须存在（必须是输入 pin）
+    // 如果 targetDataType 为 null，说明 targetHandle 在 inputs 中不存在
+    if (!targetDataType) {
       return false
     }
 
@@ -617,6 +625,12 @@ export const useBlueprintStore = defineStore('blueprint', () => {
 
     const sourcePin = sourceOutputs.find((p: any) => p.id === connection.sourceHandle)
     const targetPin = targetInputs.find((p: any) => p.id === connection.targetHandle)
+
+    // 二次验证：确保源 pin 是输出 pin，目标 pin 是输入 pin
+    // 虽然上面的 getPinDataType 已经验证，但这里再次确认
+    if (!sourcePin || !targetPin) {
+      return false
+    }
 
     const isSourceExec = sourcePin?.type === 'execution'
     const isTargetExec = targetPin?.type === 'execution'
