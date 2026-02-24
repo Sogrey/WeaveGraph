@@ -216,11 +216,24 @@ function searchNodes() {
 
 // 编译和运行
 function compileBlueprint() {
-  blueprintStore.compile()
+  try {
+    const code = blueprintStore.compile()
+    console.log('Generated code:\n', code)
+    alert('编译成功！请查看控制台查看生成的代码。')
+  } catch (error) {
+    alert('编译失败：' + (error as Error).message)
+    console.error('Compilation error:', error)
+  }
 }
 
 function runBlueprint() {
-  blueprintStore.run()
+  try {
+    blueprintStore.run()
+    alert('运行成功！请查看控制台输出。')
+  } catch (error) {
+    alert('运行失败：' + (error as Error).message)
+    console.error('Run error:', error)
+  }
 }
 
 // 其他

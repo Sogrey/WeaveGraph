@@ -39,9 +39,9 @@ jobs:
           BASE_URL: /onlyoffice-web-local/
         run: pnpm run build
 
-      # 第六步：将构建产物打包成 dist.zip
-      - name: 压缩构建目录为 dist.zip
-        run: zip -r dist.zip dist
+      # 第六步：将构建产物打包成 WeaveGraph.zip
+      - name: 压缩构建目录为 WeaveGraph.zip
+        run: zip -r WeaveGraph.zip dist
 
       # # 第七步：将源码打包成 source.zip（排除 .git、node_modules 和 dist）
       # - name: 压缩源码为 source.zip
@@ -73,6 +73,6 @@ jobs:
           tag_name: v${{ steps.package_version.outputs.version }}-${{ github.run_number }}  # 版本号+构建号
           name: Release ${{ steps.package_version.outputs.version }}-${{ github.run_number }}  # Release 名称
           files: |
-            dist.zip
+            WeaveGraph.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}  # 使用 GitHub 自动生成的 token 授权

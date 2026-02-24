@@ -34,7 +34,7 @@
                   {{ expandedCategories.has(category.id) ? '▼' : '▶' }}
                 </span>
                 <span class="category-icon">{{ getCategoryIcon(category.id) }}</span>
-                <span class="category-name">{{ category.name }}</span>
+                <span class="category-name" v-html="highlightText(category.name, searchQuery)"></span>
                 <span class="node-count">({{ category.nodes.length }})</span>
               </div>
 
@@ -46,7 +46,7 @@
                   @click="addNode(node)"
                 >
                   <span class="node-color" :style="{ background: node.color }"></span>
-                  <span class="node-name">{{ node.name }}</span>
+                  <span class="node-name" v-html="highlightText(node.name, searchQuery)"></span>
                 </div>
               </div>
             </div>
@@ -250,10 +250,12 @@ const filteredCategories = computed(() => {
   const query = searchQuery.value.toLowerCase().trim()
 
   if (!query) {
+    // 没有搜索关键字时，使用默认展开的分类
     return allCategories.value
   }
 
-  return allCategories.value
+  // 有搜索关键字时，自动展开所有包含匹配项的分类
+  const filtered = allCategories.value
     .map(category => ({
       ...category,
       nodes: category.nodes.filter(node =>
@@ -262,7 +264,27 @@ const filteredCategories = computed(() => {
       )
     }))
     .filter(category => category.nodes.length > 0)
+
+  // 自动展开所有匹配的分类
+  filtered.forEach(category => {
+    expandedCategories.value.add(category.id)
+  })
+
+  return filtered
 })
+
+// 高亮显示关键字
+function highlightText(text: string, query: string): string {
+  if (!query) return text
+
+  const regex = new RegExp(`(${escapeRegExp(query)})`, 'gi')
+  return text.replace(regex, '<mark class="highlight">$1</mark>')
+}
+
+// 转义正则表达式特殊字符
+function escapeRegExp(string: string): string {
+  return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
 
 // 切换分类展开/收起
 function toggleCategory(categoryId: string) {
@@ -624,6 +646,16 @@ onUnmounted(() => {
 .menu-submenu {
   padding-left: 24px;
 }
+
+/* 高亮样式 */
+:deep(.highlight) {
+  background-color: rgba(255, 165, 0, 0.3);
+  color: #ffa500;
+  padding: 0 2px;
+  border-radius: 2px;
+  font-weight: 600;
+}
+
 
 .menu-divider {
   height: 1px;

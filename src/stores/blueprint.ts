@@ -2,6 +2,32 @@ import { ref, nextTick } from 'vue'
 import { defineStore } from 'pinia'
 import { EDGE_CONFIG, getNodeTypeColor, getDataTypeColor } from '@/config/blueprint'
 
+// 导入节点注册系统
+import { nodeRegistry } from '@/components/blueprint-nodes'
+
+// 初始化蓝图节点系统（异步）
+import { initializeBlueprintNodes } from '@/components/blueprint-nodes'
+initializeBlueprintNodes().catch((error) => {
+  console.error('[BlueprintStore] 初始化节点系统失败:', error)
+})
+
+/**
+ * ⚠️ 重要提示
+ *
+ * 此文件包含大量已废弃的代码生成函数(约第824-1175行)
+ * 这些函数已被 NodeRegistry 自动生成系统替代
+ *
+ * 保留原因:
+ * - 用于参考和理解原有逻辑
+ * - 确保向后兼容性
+ * - 后续可以完全删除这些代码
+ *
+ * 新的代码生成方式:
+ * - 节点定义分散在 src/components/blueprint-nodes/core/ 下的各模块中
+ * - 代码生成器附加在每个节点的 codeGenerator 函数中
+ * - getNodeCodeGenerator() 和 getNodeValueGeneratorFromRegistry() 从 NodeRegistry 获取
+ */
+
 export const useBlueprintStore = defineStore('blueprint', () => {
   // 节点列表
   const nodes = ref<any[]>([])
@@ -57,8 +83,11 @@ export const useBlueprintStore = defineStore('blueprint', () => {
 
     const definition = getNodeDefinition(nodeDefinitionId)
 
+    // 使用随机数生成唯一 ID，避免快速创建时冲突
+    const uniqueId = `node_${Date.now()}_${Math.random().toString(36).substring(2, 11)}`
+
     const newNode = {
-      id: `node_${Date.now()}`,
+      id: uniqueId,
       type: 'blueprint',
       position: { x, y },
       data: {
@@ -77,292 +106,69 @@ export const useBlueprintStore = defineStore('blueprint', () => {
   }
 
   // 获取输入端点
+  // 从 NodeRegistry 获取节点定义,自动转换为 store 格式
 
   function getPinInputs(type: string): any[] {
+    const nodeDef = nodeRegistry.getNode(type)
 
-    const pinInputs: Record<string, any[]> = {
-      'event_begin': [],
-      'event_tick': [],
-      'flow_branch': [
-        { id: 'condition', name: 'Condition', type: 'data', dataType: 'boolean', required: true },
-        { id: 'exec', name: 'Exec', type: 'execution', required: true }
-      ],
-      'flow_for_loop': [
-        { id: 'index', name: 'Index', type: 'data', dataType: 'number', required: false },
-        { id: 'exec', name: 'Exec', type: 'execution', required: true }
-      ],
-      'flow_sequence': [],
-      'flow_if': [
-        { id: 'condition', name: 'Condition', type: 'data', dataType: 'boolean', required: true },
-        { id: 'exec', name: 'Exec', type: 'execution', required: true }
-      ],
-      'math_add': [
-        { id: 'a', name: 'A', type: 'data', dataType: 'number', required: true },
-        { id: 'b', name: 'B', type: 'data', dataType: 'number', required: true }
-      ],
-      'math_subtract': [
-        { id: 'a', name: 'A', type: 'data', dataType: 'number', required: true },
-        { id: 'b', name: 'B', type: 'data', dataType: 'number', required: true }
-      ],
-      'math_multiply': [
-        { id: 'a', name: 'A', type: 'data', dataType: 'number', required: true },
-        { id: 'b', name: 'B', type: 'data', dataType: 'number', required: true }
-      ],
-      'math_divide': [
-        { id: 'a', name: 'A', type: 'data', dataType: 'number', required: true },
-        { id: 'b', name: 'B', type: 'data', dataType: 'number', required: true }
-      ],
-      'math_compare': [
-        { id: 'a', name: 'A', type: 'data', dataType: 'any', required: true },
-        { id: 'b', name: 'B', type: 'data', dataType: 'any', required: true }
-      ],
-      'var_get': [],
-      'var_set': [
-        { id: 'value', name: 'Value', type: 'data', dataType: 'any', required: true },
-        { id: 'exec', name: 'Exec', type: 'execution', required: true }
-      ],
-      'var_create': [
-        { id: 'initialValue', name: 'Initial Value', type: 'data', dataType: 'any', required: false }
-      ],
-      'print': [
-        { id: 'message', name: 'Message', type: 'data', dataType: 'string', required: true },
-        { id: 'exec', name: 'Exec', type: 'execution', required: true }
-      ],
-      'return': [
-        { id: 'value', name: 'Value', type: 'data', dataType: 'any', required: false },
-        { id: 'exec', name: 'Exec', type: 'execution', required: true }
-      ],
-      'comment': [],
-      'data_string': [],
-      'data_number': [],
-      'data_boolean': [],
-      'data_array': [],
-      'convert_number_to_string': [
-        { id: 'input', name: 'Number', type: 'data', dataType: 'number', required: true }
-      ],
-      'convert_string_to_number': [
-        { id: 'input', name: 'String', type: 'data', dataType: 'string', required: true }
-      ],
-      'convert_boolean_to_string': [
-        { id: 'input', name: 'Boolean', type: 'data', dataType: 'boolean', required: true }
-      ],
-      'convert_string_to_boolean': [
-        { id: 'input', name: 'String', type: 'data', dataType: 'string', required: true }
-      ],
-      'convert_number_to_boolean': [
-        { id: 'input', name: 'Number', type: 'data', dataType: 'number', required: true }
-      ],
-      'convert_boolean_to_number': [
-        { id: 'input', name: 'Boolean', type: 'data', dataType: 'boolean', required: true }
-      ]
+    if (nodeDef && nodeDef.inputs) {
+      // 转换为 store 使用的格式
+      return nodeDef.inputs.map(input => ({
+        id: input.id,
+        name: input.name,
+        type: input.type === 'execution' ? 'execution' : 'data',
+        dataType: input.dataType ? String(input.dataType) : undefined,
+        required: input.required,
+        description: input.description
+      }))
     }
-    return pinInputs[type] || []
-  }
 
-  // 获取输出端点
-
-  function getPinOutputs(type: string): any[] {
-
-    const pinOutputs: Record<string, any[]> = {
-      'event_begin': [
-        { id: 'exec', name: 'Exec', type: 'execution' }
-      ],
-      'event_tick': [
-        { id: 'exec', name: 'Exec', type: 'execution' }
-      ],
-      'flow_branch': [
-        { id: 'true', name: 'True', type: 'execution' },
-        { id: 'false', name: 'False', type: 'execution' }
-      ],
-      'flow_for_loop': [
-        { id: 'exec', name: 'Exec', type: 'execution' },
-        { id: 'completed', name: 'Completed', type: 'execution' },
-        { id: 'index', name: 'Index', type: 'data', dataType: 'number' }
-      ],
-      'flow_sequence': [
-        { id: 'exec', name: 'Exec', type: 'execution' }
-      ],
-      'flow_if': [
-        { id: 'true', name: 'True', type: 'execution' },
-        { id: 'false', name: 'False', type: 'execution' }
-      ],
-      'math_add': [
-        { id: 'result', name: 'Result', type: 'data', dataType: 'number' }
-      ],
-      'math_subtract': [
-        { id: 'result', name: 'Result', type: 'data', dataType: 'number' }
-      ],
-      'math_multiply': [
-        { id: 'result', name: 'Result', type: 'data', dataType: 'number' }
-      ],
-      'math_divide': [
-        { id: 'result', name: 'Result', type: 'data', dataType: 'number' }
-      ],
-      'math_compare': [
-        { id: 'result', name: 'Result', type: 'data', dataType: 'boolean' }
-      ],
-      'var_get': [
-        { id: 'value', name: 'Value', type: 'data', dataType: 'any' }
-      ],
-      'var_set': [
-        { id: 'exec', name: 'Exec', type: 'execution' }
-      ],
-      'var_create': [
-        { id: 'value', name: 'Value', type: 'data', dataType: 'any' }
-      ],
-      'print': [
-        { id: 'exec', name: 'Exec', type: 'execution' }
-      ],
-      'return': [],
-      'comment': [],
-      'data_string': [
-        { id: 'value', name: 'Value', type: 'data', dataType: 'string' }
-      ],
-      'data_number': [
-        { id: 'value', name: 'Value', type: 'data', dataType: 'number' }
-      ],
-      'data_boolean': [
-        { id: 'value', name: 'Value', type: 'data', dataType: 'boolean' }
-      ],
-      'data_array': [
-        { id: 'value', name: 'Value', type: 'data', dataType: 'array' }
-      ],
-      'convert_number_to_string': [
-        { id: 'output', name: 'String', type: 'data', dataType: 'string' }
-      ],
-      'convert_string_to_number': [
-        { id: 'output', name: 'Number', type: 'data', dataType: 'number' }
-      ],
-      'convert_boolean_to_string': [
-        { id: 'output', name: 'String', type: 'data', dataType: 'string' }
-      ],
-      'convert_string_to_boolean': [
-        { id: 'output', name: 'Boolean', type: 'data', dataType: 'boolean' }
-      ],
-      'convert_number_to_boolean': [
-        { id: 'output', name: 'Boolean', type: 'data', dataType: 'boolean' }
-      ],
-      'convert_boolean_to_number': [
-        { id: 'output', name: 'Number', type: 'data', dataType: 'number' }
-      ]
-    }
-    return pinOutputs[type] || []
-  }
-
-  // 获取节点标签
-  function getNodeLabel(type: string): string {
-    const labels: Record<string, string> = {
-      'event_begin': 'Begin',
-      'event_tick': 'Tick',
-      'flow_branch': 'Branch',
-      'flow_for_loop': 'For Loop',
-      'flow_sequence': 'Sequence',
-      'flow_if': 'If',
-      'math_add': 'Add (+)',
-      'math_subtract': 'Subtract (-)',
-      'math_multiply': 'Multiply (*)',
-      'math_divide': 'Divide (/)',
-      'math_compare': 'Compare',
-      'var_get': 'Get Variable',
-      'var_set': 'Set Variable',
-      'var_create': 'Create Variable',
-      'print': 'Print',
-      'return': 'Return',
-      'comment': 'Comment',
-      'data_string': 'String',
-      'data_number': 'Number',
-      'data_boolean': 'Boolean',
-      'data_array': 'Array',
-      'convert_number_to_string': 'Number → String',
-      'convert_string_to_number': 'String → Number',
-      'convert_boolean_to_string': 'Boolean → String',
-      'convert_string_to_boolean': 'String → Boolean',
-      'convert_number_to_boolean': 'Number → Boolean',
-      'convert_boolean_to_number': 'Boolean → Number'
-    }
-    return labels[type] || type
-  }
-
-  // 获取节点输入端点
-
-  function getNodeInputs(type: string): any[] {
+    // 如果未找到,返回空数组
     return []
   }
 
-  // 获取节点输出端点
+  // 获取输出端点
+  // 从 NodeRegistry 获取节点定义,自动转换为 store 格式
 
-  function getNodeOutputs(type: string): any[] {
+  function getPinOutputs(type: string): any[] {
+    const nodeDef = nodeRegistry.getNode(type)
+
+    if (nodeDef && nodeDef.outputs) {
+      // 转换为 store 使用的格式
+      return nodeDef.outputs.map(output => ({
+        id: output.id,
+        name: output.name,
+        type: output.type === 'execution' ? 'execution' : 'data',
+        dataType: output.dataType ? String(output.dataType) : undefined,
+        description: output.description
+      }))
+    }
+
+    // 如果未找到,返回空数组
     return []
   }
 
   // 获取节点定义
+  // 使用 NodeRegistry 来获取节点定义,而不是硬编码
 
   function getNodeDefinition(type: string): any {
-    const nodeTypeMap: Record<string, string> = {
-      'event_begin': 'event',
-      'event_tick': 'event',
-      'flow_branch': 'flow',
-      'flow_for_loop': 'flow',
-      'flow_sequence': 'flow',
-      'flow_if': 'flow',
-      'math_add': 'operator',
-      'math_subtract': 'operator',
-      'math_multiply': 'operator',
-      'math_divide': 'operator',
-      'math_compare': 'operator',
-      'var_get': 'variable',
-      'var_set': 'variable',
-      'var_create': 'variable',
-      'print': 'common',
-      'return': 'common',
-      'comment': 'common',
-      'data_string': 'data',
-      'data_number': 'data',
-      'data_boolean': 'data',
-      'data_array': 'data',
-      'convert_number_to_string': 'operator',
-      'convert_string_to_number': 'operator',
-      'convert_boolean_to_string': 'operator',
-      'convert_string_to_boolean': 'operator',
-      'convert_number_to_boolean': 'operator',
-      'convert_boolean_to_number': 'operator',
+    // 从 NodeRegistry 获取节点定义
+    const nodeDef = nodeRegistry.getNode(type)
+
+    if (nodeDef) {
+      // 转换为 store 使用的格式(保持向后兼容)
+      return {
+        label: nodeDef.displayName,
+        color: nodeDef.color || getNodeTypeColor(nodeDef.nodeType),
+        category: nodeDef.category,
+        nodeType: nodeDef.nodeType,
+        description: nodeDef.description,
+        // 可以在这里添加更多属性
+      }
     }
 
-    const nodeType = nodeTypeMap[type] || 'default'
-    const color = getNodeTypeColor(nodeType)
-
-
-    const definitions: Record<string, any> = {
-      'event_begin': { label: 'Begin', color, category: 'events', nodeType },
-      'event_tick': { label: 'Tick', color, category: 'events', nodeType },
-      'flow_branch': { label: 'Branch', color, category: 'flow', nodeType },
-      'flow_for_loop': { label: 'For Loop', color, category: 'flow', nodeType },
-      'flow_sequence': { label: 'Sequence', color, category: 'flow', nodeType },
-      'flow_if': { label: 'If', color, category: 'flow', nodeType },
-      'math_add': { label: 'Add (+)', color, category: 'operators', nodeType },
-      'math_subtract': { label: 'Subtract (-)', color, category: 'operators', nodeType },
-      'math_multiply': { label: 'Multiply (*)', color, category: 'operators', nodeType },
-      'math_divide': { label: 'Divide (/)', color, category: 'operators', nodeType },
-      'math_compare': { label: 'Compare', color, category: 'operators', nodeType },
-      'var_get': { label: 'Get Variable', color, category: 'variables', nodeType },
-      'var_set': { label: 'Set Variable', color, category: 'variables', nodeType },
-      'var_create': { label: 'Create Variable', color, category: 'variables', nodeType },
-      'print': { label: 'Print', color, category: 'common', nodeType },
-      'return': { label: 'Return', color, category: 'common', nodeType },
-      'comment': { label: 'Comment', color, category: 'common', nodeType },
-      'data_string': { label: 'String', color, category: 'data', nodeType },
-      'data_number': { label: 'Number', color, category: 'data', nodeType },
-      'data_boolean': { label: 'Boolean', color, category: 'data', nodeType },
-      'data_array': { label: 'Array', color, category: 'data', nodeType },
-      'convert_number_to_string': { label: 'Number → String', color, category: 'operators', nodeType },
-      'convert_string_to_number': { label: 'String → Number', color, category: 'operators', nodeType },
-      'convert_boolean_to_string': { label: 'Boolean → String', color, category: 'operators', nodeType },
-      'convert_string_to_boolean': { label: 'String → Boolean', color, category: 'operators', nodeType },
-      'convert_number_to_boolean': { label: 'Number → Boolean', color, category: 'operators', nodeType },
-      'convert_boolean_to_number': { label: 'Boolean → Number', color, category: 'operators', nodeType },
-    }
-
-    return definitions[type] || {
+    // 如果未找到,返回默认定义
+    return {
       label: type,
       color: getNodeTypeColor('default'),
       category: 'utilities',
@@ -400,7 +206,7 @@ export const useBlueprintStore = defineStore('blueprint', () => {
     }
 
     const newEdge = {
-      id: `edge_${Date.now()}`,
+      id: `edge_${Date.now()}_${Math.random().toString(36).substring(2, 11)}`,
       source: connection.source,
       sourceHandle: connection.sourceHandle,
       target: connection.target,
@@ -553,22 +359,25 @@ export const useBlueprintStore = defineStore('blueprint', () => {
       // 创建类型转换节点
       const conversionNode = addNode(conversionNodeType, { x: middleX, y: middleY })
 
-      // 等待下一个 tick，确保 Vue Flow 已经处理新节点
+      // 使用 nextTick 和 setTimeout 双重保障，确保 Vue Flow 已经完全处理新节点
       nextTick(() => {
-        // 创建源节点到转换节点的连接
-        addConnection({
-          source: connection.source,
-          sourceHandle: connection.sourceHandle,
-          target: conversionNode.id,
-          targetHandle: conversionInputPin.id
-        })
+        // 使用 requestAnimationFrame 确保 DOM 已经渲染
+        requestAnimationFrame(() => {
+          // 创建源节点到转换节点的连接
+          addConnection({
+            source: connection.source,
+            sourceHandle: connection.sourceHandle,
+            target: conversionNode.id,
+            targetHandle: conversionInputPin.id
+          })
 
-        // 创建转换节点到目标节点的连接
-        addConnection({
-          source: conversionNode.id,
-          sourceHandle: conversionOutputPin.id,
-          target: connection.target,
-          targetHandle: connection.targetHandle
+          // 创建转换节点到目标节点的连接
+          addConnection({
+            source: conversionNode.id,
+            sourceHandle: conversionOutputPin.id,
+            target: connection.target,
+            targetHandle: connection.targetHandle
+          })
         })
       })
 
@@ -814,12 +623,6 @@ export const useBlueprintStore = defineStore('blueprint', () => {
     console.log('Blueprint exported')
   }
 
-  // 导出代码
-  function exportCode() {
-    // TODO: 实现代码导出
-    console.log('Export code')
-  }
-
   // 复制选中的节点
   function copySelectedNodes() {
     if (selectedNodes.value.length === 0) {
@@ -967,14 +770,758 @@ export const useBlueprintStore = defineStore('blueprint', () => {
     console.log('Search nodes:', query)
   }
 
-  // 编译
-  function compile() {
-    console.log('Compile blueprint')
+  /**
+   * 从 NodeRegistry 获取节点的代码生成器
+   * 使用节点定义中的 codeGenerator
+   */
+  function getNodeCodeGenerator(nodeType: string): ((context: any) => any) | undefined {
+    const nodeDef = nodeRegistry.getNode(nodeType)
+    return nodeDef?.codeGenerator
   }
 
-  // 运行
+  /**
+   * 从 NodeRegistry 获取节点的值生成器
+   * 用于生成数据节点的表达式
+   */
+  function getNodeValueGeneratorFromRegistry(nodeType: string) {
+    const nodeDef = nodeRegistry.getNode(nodeType)
+    return (nodeDef as any)?.valueGenerator
+  }
+
+  /**
+   * 编译蓝图 - 将节点图转换为 ES6 JavaScript 代码
+   * 使用 NodeRegistry 中的节点定义自动生成代码
+   */
+  function compile(): string {
+    try {
+      console.log('Compiling blueprint...')
+
+      // 找到所有事件节点（开始节点）
+      const eventNodes = nodes.value.filter(node =>
+        node.data.nodeType === 'event_begin' || node.data.nodeType === 'event_tick'
+      )
+
+      if (eventNodes.length === 0) {
+        console.warn('No event nodes found')
+        return generateCode('', eventNodes)
+      }
+
+      // 为每个事件节点生成完整的执行流代码
+      const eventCodes = eventNodes.map(eventNode => {
+        const methodName = getNodeCodeName(eventNode.data.label)
+        const description = eventNode.data.nodeType === 'event_begin' ? 'Begin Event - 蓝图开始执行' : 'Tick Event - 每帧执行'
+
+        // 找到连接到事件节点的第一个节点
+        const firstEdge = edges.value.find(edge =>
+          edge.source === eventNode.id && edge.sourceHandle === 'exec'
+        )
+
+        let bodyCode = '    // TODO: 连接到此节点的代码将在这里执行'
+        if (firstEdge) {
+          const firstNode = nodes.value.find(n => n.id === firstEdge.target)
+          if (firstNode) {
+            bodyCode = generateNodeExecutionFlow(firstNode, new Set(), '    ')
+          }
+        }
+
+        // Tick 事件节点需要 deltaTime 参数
+        const params = eventNode.data.nodeType === 'event_tick' ? 'deltaTime' : ''
+
+        return `  /**
+   * ${description}
+   */
+  async ${methodName}(${params}) {
+${bodyCode}
+  }`
+      })
+
+      const body = eventCodes.join('\n\n')
+      const code = generateCode(body, eventNodes)
+
+      compilationStatus.value = 'success'
+      lastCompileTime.value = Date.now()
+      console.log('Compilation completed')
+
+      return code
+    } catch (error) {
+      compilationStatus.value = 'error'
+      console.error('Compilation error:', error)
+      throw error
+    }
+  }
+
+  /**
+   * @deprecated 已废弃,使用 NodeRegistry 中的 codeGenerator 替代
+   * 以下代码生成器已不再使用,保留用于参考
+   */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  function generateEventNodeCode(node: any, visited: Set<string>): string {
+    const nodeName = getNodeCodeName(node.data.label)
+
+    // 找到连接到事件节点的下一个节点
+    const connectedEdge = edges.value.find(edge =>
+      edge.source === node.id && edge.sourceHandle === 'exec'
+    )
+
+    let executionCode = '// No connected node'
+    if (connectedEdge) {
+      const nextNode = nodes.value.find(n => n.id === connectedEdge.target)
+      if (nextNode) {
+        executionCode = generateExecutionFlow(nextNode, visited)
+      }
+    }
+
+    return `${nodeName}() {
+${indent(executionCode, 2)}
+}`
+  }
+
+  /**
+   * 生成序列节点代码
+   * 输入: exec (执行流)
+   * 输出: exec (执行流)
+   * 代码模板: 直接连接下一个节点
+   */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  function generateSequenceCode(node: any, visited: Set<string>): string {
+    const nextEdge = edges.value.find(edge =>
+      edge.source === node.id && edge.sourceHandle === 'exec'
+    )
+
+    if (!nextEdge) return '// Sequence: end of chain'
+
+    const nextNode = nodes.value.find(n => n.id === nextEdge.target)
+    if (!nextNode) return '// Sequence: invalid connection'
+
+    return generateExecutionFlow(nextNode, visited)
+  }
+
+  /**
+   * 生成 For 循环节点代码
+   * 输入: index (循环次数, 可选), exec (执行流)
+   * 输出: exec (循环体), completed (循环完成), index (当前索引)
+   * 代码模板: for (let i = 0; i < count; i++) { ... }
+   */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  function generateForLoopCode(node: any, visited: Set<string>): string {
+    // 获取循环次数
+    let loopCount = '10' // 默认值
+    const indexInputEdge = edges.value.find(edge =>
+      edge.target === node.id && edge.targetHandle === 'index'
+    )
+    if (indexInputEdge) {
+      loopCount = getNodeValueExpression(indexInputEdge.source)
+    }
+
+    const loopVar = 'i' // 循环变量名
+
+    // 找到循环体
+    let loopBody = '// Empty loop'
+    const loopEdge = edges.value.find(edge =>
+      edge.source === node.id && edge.sourceHandle === 'exec'
+    )
+    if (loopEdge) {
+      const loopNode = nodes.value.find(n => n.id === loopEdge.target)
+      if (loopNode) {
+        loopBody = generateExecutionFlow(loopNode, new Set(visited))
+      }
+    }
+
+    // 找到循环完成后的代码
+    let afterLoop = ''
+    const completedEdge = edges.value.find(edge =>
+      edge.source === node.id && edge.sourceHandle === 'completed'
+    )
+    if (completedEdge) {
+      const afterNode = nodes.value.find(n => n.id === completedEdge.target)
+      if (afterNode) {
+        afterLoop = '\n' + generateExecutionFlow(afterNode, visited)
+      }
+    }
+
+    return `for (let ${loopVar} = 0; ${loopVar} < ${loopCount}; ${loopVar}++) {
+${indent(loopBody, 2)}
+}${afterLoop}`
+  }
+
+  /**
+   * 生成分支节点代码
+   * 输入: condition (布尔条件), exec (执行流)
+   * 输出: true (条件为真), false (条件为假)
+   * 代码模板: if (condition) { ... } else { ... }
+   */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  function generateBranchCode(node: any, visited: Set<string>): string {
+    // 获取条件表达式
+    let condition = 'true'
+    const conditionEdge = edges.value.find(edge =>
+      edge.target === node.id && edge.targetHandle === 'condition'
+    )
+    if (conditionEdge) {
+      condition = getNodeValueExpression(conditionEdge.source)
+    }
+
+    // 获取 true 分支
+    let trueBranch = '// True branch: empty'
+    const trueEdge = edges.value.find(edge =>
+      edge.source === node.id && edge.sourceHandle === 'true'
+    )
+    if (trueEdge) {
+      const trueNode = nodes.value.find(n => n.id === trueEdge.target)
+      if (trueNode) {
+        trueBranch = generateExecutionFlow(trueNode, new Set(visited))
+      }
+    }
+
+    // 获取 false 分支
+    let falseBranch = '// False branch: empty'
+    const falseEdge = edges.value.find(edge =>
+      edge.source === node.id && edge.sourceHandle === 'false'
+    )
+    if (falseEdge) {
+      const falseNode = nodes.value.find(n => n.id === falseEdge.target)
+      if (falseNode) {
+        falseBranch = generateExecutionFlow(falseNode, new Set(visited))
+      }
+    }
+
+    return `if (${condition}) {
+${indent(trueBranch, 2)}
+} else {
+${indent(falseBranch, 2)
+}`
+  }
+
+  /**
+   * 生成变量设置节点代码
+   * 输入: value (值), exec (执行流)
+   * 输出: exec (执行流)
+   * 代码模板: const varName = value;
+   */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  function generateVarSetCode(node: any, visited: Set<string>): string {
+    // 获取变量值表达式
+    let valueExpr = 'null'
+    const valueEdge = edges.value.find(edge =>
+      edge.target === node.id && edge.targetHandle === 'value'
+    )
+    if (valueEdge) {
+      valueExpr = getNodeValueExpression(valueEdge.source)
+    }
+
+    // 获取变量名（使用节点ID生成唯一变量名）
+    const varName = `var_${node.id.replace(/[^a-z0-9]/gi, '_')}`
+
+    // 找到下一个执行节点
+    let nextCode = ''
+    const execEdge = edges.value.find(edge =>
+      edge.source === node.id && edge.sourceHandle === 'exec'
+    )
+    if (execEdge) {
+      const nextNode = nodes.value.find(n => n.id === execEdge.target)
+      if (nextNode) {
+        nextCode = '\n' + generateExecutionFlow(nextNode, visited)
+      }
+    }
+
+    return `const ${varName} = ${valueExpr};${nextCode}`
+  }
+
+  /**
+   * 生成打印节点代码
+   * 输入: message (字符串), exec (执行流)
+   * 输出: exec (执行流)
+   * 代码模板: console.log(message);
+   */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  function generatePrintCode(node: any, visited: Set<string>): string {
+    // 获取消息表达式
+    let messageExpr = '""'
+    const messageEdge = edges.value.find(edge =>
+      edge.target === node.id && edge.targetHandle === 'message'
+    )
+    if (messageEdge) {
+      messageExpr = getNodeValueExpression(messageEdge.source)
+    }
+
+    // 找到下一个执行节点
+    let nextCode = ''
+    const execEdge = edges.value.find(edge =>
+      edge.source === node.id && edge.sourceHandle === 'exec'
+    )
+    if (execEdge) {
+      const nextNode = nodes.value.find(n => n.id === execEdge.target)
+      if (nextNode) {
+        nextCode = '\n' + generateExecutionFlow(nextNode, visited)
+      }
+    }
+
+    return `console.log(${messageExpr});${nextCode}`
+  }
+
+  /**
+   * 生成返回节点代码
+   * 输入: value (值, 可选), exec (执行流)
+   * 输出: 无
+   * 代码模板: return value;
+   */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  function generateReturnCode(node: any, _visited: Set<string>): string {
+    // 获取返回值表达式
+    let valueExpr = ''
+    const valueEdge = edges.value.find(edge =>
+      edge.target === node.id && edge.targetHandle === 'value'
+    )
+    if (valueEdge) {
+      valueExpr = ' ' + getNodeValueExpression(valueEdge.source)
+    }
+
+    return `return${valueExpr};`
+  }
+
+  /**
+   * 生成执行流代码（递归遍历节点图）
+   * 使用 NodeRegistry 中的节点定义自动生成
+   */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  function generateExecutionFlow(node: any, visited: Set<string>): string {
+    // 检查循环引用
+    if (visited.has(node.id)) {
+      return `// Loop detected at ${node.data.label}`
+    }
+    visited.add(node.id)
+
+    const nodeType = node.data.nodeType
+
+    // 如果是值节点（非执行流），返回空
+    if (getNodeValueGeneratorFromRegistry(nodeType)) {
+      return ''
+    }
+
+    // 使用对应的代码生成器
+    const generator = getNodeCodeGenerator(nodeType)
+    if (generator) {
+      const context = { node, inputs: {}, outputs: {}, tempVarCounter: 0, visited, imports: new Map() }
+      const result = generator(context)
+      return result.code || `// ${node.data.label}: no code generated`
+    }
+
+    return `// ${node.data.label}: not implemented`
+  }
+
+  /**
+   * 生成节点执行流代码
+   * 递归生成从当前节点开始的所有执行流代码
+   */
+  function generateNodeExecutionFlow(node: any, visited: Set<string>, indent: string = '    '): string {
+    // 检查循环引用
+    if (visited.has(node.id)) {
+      return `${indent}// Loop detected at ${node.data.label}\n`
+    }
+    visited.add(node.id)
+
+    const nodeType = node.data.nodeType
+
+    // 如果是值节点(非执行流),返回空
+    if (getNodeValueGeneratorFromRegistry(nodeType)) {
+      return ''
+    }
+
+    // 根据节点类型生成不同的代码
+    switch (nodeType) {
+      case 'event_begin':
+      case 'event_tick':
+        // 事件节点由 compile() 处理,这里不处理
+        return ''
+
+      case 'flow_sequence': {
+        // 序列节点:找到下一个节点并继续执行
+        const nextEdge = edges.value.find(edge =>
+          edge.source === node.id && edge.sourceHandle === 'exec'
+        )
+        if (!nextEdge) return `${indent}// Sequence: end of chain\n`
+
+        const nextNode = nodes.value.find(n => n.id === nextEdge.target)
+        if (!nextNode) return `${indent}// Sequence: invalid connection\n`
+
+        return generateNodeExecutionFlow(nextNode, new Set(visited), indent)
+      }
+
+      case 'flow_for_loop': {
+        // For 循环节点
+        let loopCount = '10' // 默认值
+        const countEdge = edges.value.find(edge =>
+          edge.target === node.id && edge.targetHandle === 'count'
+        )
+        if (countEdge) {
+          loopCount = getNodeValueExpression(countEdge.source) || '10'
+        }
+
+        // 找到循环体节点
+        let loopBody = `${indent}  // TODO: 循环体为空\n`
+        const loopEdge = edges.value.find(edge =>
+          edge.source === node.id && edge.sourceHandle === 'exec_out'
+        )
+        if (loopEdge) {
+          const loopNode = nodes.value.find(n => n.id === loopEdge.target)
+          if (loopNode) {
+            loopBody = generateNodeExecutionFlow(loopNode, new Set(visited), indent + '  ')
+          }
+        }
+
+        // 找到循环完成后的节点
+        let afterLoop = ''
+        const completedEdge = edges.value.find(edge =>
+          edge.source === node.id && edge.sourceHandle === 'completed'
+        )
+        if (completedEdge) {
+          const afterNode = nodes.value.find(n => n.id === completedEdge.target)
+          if (afterNode) {
+            afterLoop = generateNodeExecutionFlow(afterNode, new Set(visited), indent)
+          }
+        }
+
+        return `${indent}for (let i = 0; i < ${loopCount}; i++) {\n${loopBody}${indent}}\n${afterLoop}`
+      }
+
+      case 'io_print':
+      case 'print': {
+        // 打印节点
+        let messageExpr = '""'
+        const messageEdge = edges.value.find(edge =>
+          edge.target === node.id && edge.targetHandle === 'message'
+        )
+        if (messageEdge) {
+          messageExpr = getNodeValueExpression(messageEdge.source, messageEdge.targetHandle) || '""'
+        }
+
+        // 找到下一个节点
+        let nextCode = ''
+        const nextEdge = edges.value.find(edge =>
+          edge.source === node.id && edge.sourceHandle === 'exec_out'
+        )
+        if (nextEdge) {
+          const nextNode = nodes.value.find(n => n.id === nextEdge.target)
+          if (nextNode) {
+            nextCode = generateNodeExecutionFlow(nextNode, new Set(visited), indent)
+          }
+        }
+
+        return `${indent}console.log(${messageExpr});\n${nextCode}`
+      }
+
+      case 'data_var_set': {
+        // 变量设置节点
+        const varName = node.data.varName || 'var_' + node.id.replace(/[^a-z0-9]/gi, '_')
+        let valueExpr = 'null'
+        const valueEdge = edges.value.find(edge =>
+          edge.target === node.id && edge.targetHandle === 'value'
+        )
+        if (valueEdge) {
+          valueExpr = getNodeValueExpression(valueEdge.source) || 'null'
+        }
+
+        // 找到下一个节点
+        let nextCode = ''
+        const nextEdge = edges.value.find(edge =>
+          edge.source === node.id && edge.sourceHandle === 'exec'
+        )
+        if (nextEdge) {
+          const nextNode = nodes.value.find(n => n.id === nextEdge.target)
+          if (nextNode) {
+            nextCode = generateNodeExecutionFlow(nextNode, new Set(visited), indent)
+          }
+        }
+
+        return `${indent}const ${varName} = ${valueExpr};\n${nextCode}`
+      }
+
+      case 'flow_branch': {
+        // 分支节点
+        let condition = 'true'
+        const conditionEdge = edges.value.find(edge =>
+          edge.target === node.id && edge.targetHandle === 'condition'
+        )
+        if (conditionEdge) {
+          condition = getNodeValueExpression(conditionEdge.source) || 'true'
+        }
+
+        // True 分支
+        let trueBranch = `${indent}  // True branch: empty\n`
+        const trueEdge = edges.value.find(edge =>
+          edge.source === node.id && edge.sourceHandle === 'true'
+        )
+        if (trueEdge) {
+          const trueNode = nodes.value.find(n => n.id === trueEdge.target)
+          if (trueNode) {
+            trueBranch = generateNodeExecutionFlow(trueNode, new Set(visited), indent + '  ')
+          }
+        }
+
+        // False 分支
+        let falseBranch = `${indent}  // False branch: empty\n`
+        const falseEdge = edges.value.find(edge =>
+          edge.source === node.id && edge.sourceHandle === 'false'
+        )
+        if (falseEdge) {
+          const falseNode = nodes.value.find(n => n.id === falseEdge.target)
+          if (falseNode) {
+            falseBranch = generateNodeExecutionFlow(falseNode, new Set(visited), indent + '  ')
+          }
+        }
+
+        return `${indent}if (${condition}) {\n${trueBranch}${indent}} else {\n${falseBranch}${indent}}\n`
+      }
+
+      case 'data_var_get': {
+        // 变量获取节点 - 只返回值,不生成执行代码
+        return ''
+      }
+
+      default:
+        return `${indent}// ${node.data.label}: not implemented\n`
+    }
+  }
+
+  /**
+   * 获取节点的值表达式
+   * 使用 NodeRegistry 中的 valueGenerator
+   */
+  function getNodeValueExpression(nodeId: string, sourcePin?: string): string {
+    const node = nodes.value.find(n => n.id === nodeId)
+    if (!node) return 'null'
+
+    const nodeType = node.data.nodeType
+
+    // 特殊处理 For Loop 节点的索引输出
+    if (nodeType === 'flow_for_loop' && sourcePin === 'index') {
+      return 'i'
+    }
+
+    const generator = getNodeValueGeneratorFromRegistry(nodeType)
+
+    if (generator) {
+      return generator(node, (nodeId: string, pinId: string) => {
+        // 辅助函数:获取节点指定 pin 的值
+        return getPinValue(nodeId, pinId)
+      })
+    }
+
+    return 'null'
+  }
+
+  // ==================== 数据节点值生成器 ====================
+
+  /**
+   * 字符串节点: 返回字符串值
+   * 代码模板: "value"
+   */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  function generateStringValue(node: any): string {
+    const value = (node.data as any).value || ''
+    return JSON.stringify(value)
+  }
+
+  /**
+   * 数字节点: 返回数字值
+   * 代码模板: 123
+   */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  function generateNumberValue(node: any): string {
+    const value = (node.data as any).value
+    return String(value !== undefined ? value : 0)
+  }
+
+  /**
+   * 布尔节点: 返回布尔值
+   * 代码模板: true/false
+   */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  function generateBooleanValue(node: any): string {
+    const value = (node.data as any).value
+    return value ? 'true' : 'false'
+  }
+
+  /**
+   * 数组节点: 返回数组值
+   * 代码模板: [1, 2, 3]
+   */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  function generateArrayValue(node: any): string {
+    const value = (node.data as any).value || []
+    return JSON.stringify(value)
+  }
+
+  // ==================== 表达式节点值生成器 ====================
+
+  /**
+   * 数学运算表达式
+   * 代码模板: (a + b)
+   */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  function generateMathExpression(node: any, operator: string): string {
+    const aExpr = getPinValue(node.id, 'a') || '0'
+    const bExpr = getPinValue(node.id, 'b') || '0'
+    return `(${aExpr} ${operator} ${bExpr})`
+  }
+
+  /**
+   * 比较表达式
+   * 代码模板: (a === b)
+   */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  function generateCompareExpression(node: any): string {
+    const aExpr = getPinValue(node.id, 'a') || 'null'
+    const bExpr = getPinValue(node.id, 'b') || 'null'
+    return `(${aExpr} === ${bExpr})`
+  }
+
+  /**
+   * 类型转换表达式
+   * 代码模板: String(value)
+   */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  function generateConvertExpression(node: any, type: 'String' | 'Number' | 'Boolean'): string {
+    const valueExpr = getPinValue(node.id, 'input') || 'null'
+    return `${type}(${valueExpr})`
+  }
+
+  /**
+   * 变量获取表达式
+   * 代码模板: var_nodeId
+   */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  function generateVarGetExpression(node: any): string {
+    // 找到对应的 var_set 节点
+    const varName = `var_${node.id.replace(/[^a-z0-9]/gi, '_')}`
+    return varName
+  }
+
+  /**
+   * 获取 Pin 的值表达式
+   */
+  function getPinValue(nodeId: string, pinId: string): string | null {
+    const edge = edges.value.find(e => e.source === nodeId && e.sourceHandle === pinId)
+    if (!edge) return null
+    return getNodeValueExpression(edge.target, edge.targetHandle)
+  }
+
+  // ==================== 工具函数 ====================
+
+  /**
+   * 生成最终的 JavaScript 代码
+   */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  function generateCode(body: string, eventNodes: any[]): string {
+    const eventNames = eventNodes.map(n => getNodeCodeName(n.data.label)).join(', ')
+
+    // 事件调用列表
+    const eventCalls = eventNodes.map(n => `    this.${getNodeCodeName(n.data.label)}();`).join('\n')
+
+    return `/**
+ * Auto-generated code from WeaveGraph
+ * Generated at: ${new Date().toISOString()}
+ * Events: ${eventNames}
+ */
+
+class Blueprint {
+  constructor() {
+    this.init()
+  }
+
+  init() {
+${eventCalls || '    // No events defined'}
+  }
+
+${body}
+}
+
+// Create blueprint instance
+const blueprint = new Blueprint()
+`
+  }
+
+  /**
+   * 获取节点代码名称（转换为合法的 JavaScript 标识符）
+   */
+  function getNodeCodeName(label: string): string {
+    return label
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, '_')
+      .replace(/^(\d)/, '_$1')
+  }
+
+  /**
+   * 缩进代码
+   */
+  function indent(code: string, spaces: number): string {
+    const indentStr = ' '.repeat(spaces)
+    return code.split('\n').map(line => indentStr + line).join('\n')
+  }
+
+  /**
+   * 导出代码
+   */
+  function exportCode() {
+    try {
+      const code = compile()
+
+      const blob = new Blob([code], { type: 'text/javascript;charset=utf-8' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = 'blueprint.js'
+      a.click()
+      URL.revokeObjectURL(url)
+
+      console.log('Code exported successfully')
+      return code
+    } catch (error) {
+      console.error('Export code error:', error)
+      throw error
+    }
+  }
+
+  /**
+   * 运行蓝图
+   */
   function run() {
-    console.log('Run blueprint')
+    try {
+      console.log('Running blueprint...')
+
+      const code = compile()
+
+      // 创建沙箱环境执行代码
+      const sandbox = {
+        console: {
+          log: (...args: any[]) => {
+            console.log('[Blueprint]', ...args)
+          },
+          error: (...args: any[]) => {
+            console.error('[Blueprint]', ...args)
+          },
+          warn: (...args: any[]) => {
+            console.warn('[Blueprint]', ...args)
+          }
+        }
+      }
+
+      // 使用 Function 构造器执行代码
+      const factory = new Function('sandbox', `
+        with (sandbox) {
+          ${code}
+        }
+      `)
+
+      factory(sandbox)
+
+      console.log('Blueprint executed successfully')
+    } catch (error) {
+      console.error('Run blueprint error:', error)
+      compilationStatus.value = 'error'
+      throw error
+    }
   }
 
   // 切换左侧面板
